@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "supabase": {
+      "url": "https://mcp.supabase.com/mcp?project_ref=dzygakakeusferbsgpws",
+      "headers": {}
+    },
+    "google-cloud": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@toolbox-sdk/server",
+        "--prebuilt",
+        "bigquery",
+        "--stdio"
+      ],
+      "env": {
+        "BIGQUERY_PROJECT": "gen-lang-client-0056078444",
+        "GOOGLE_CLOUD_PROJECT": "gen-lang-client-0056078444"
+      }
+    }
+  }
+}

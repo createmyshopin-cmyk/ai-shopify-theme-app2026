@@ -1,0 +1,109 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Shops {
+  shop_id                String                 @id @db.VarChar
+  shop_url               String                 @db.VarChar
+  token                  String                 @db.VarChar
+  installed_at           DateTime               @default(now()) @db.Timestamp
+  configurations         Configurations?
+  user_prompts           UserPrompts[]
+  store_builder_sessions StoreBuilderSessions[]
+}
+
+model StoreBuilderSessions {
+  session_id   String   @id @default(uuid()) @db.Uuid
+  shop_id      String   @db.VarChar
+  current_step Int      @default(1)
+  status       String   @default("draft") @db.VarChar
+  draft        Json
+  created_at   DateTime @default(now()) @db.Timestamp
+  updated_at   DateTime @updatedAt @db.Timestamp
+  shop         Shops    @relation(fields: [shop_id], references: [shop_id], onDelete: Cascade)
+
+  @@index([shop_id, status])
+}
+
+model Configurations {
+  shop_id               String  @id @db.VarChar
+  vector_db_endpoint    String? @db.VarChar
+  pinecone_namespace    String? @db.VarChar
+  active_theme_style_id Int?
+  shop                  Shops   @relation(fields: [shop_id], references: [shop_id], onDelete: Cascade)
+}
+
+model UserPrompts {
+  prompt_id         Int                @id @default(autoincrement())
+  shop_id           String             @db.VarChar
+  user_input        String             @db.Text
+  chosen_style_id   Int?
+  created_at        DateTime           @default(now()) @db.Timestamp
+  processed_at      DateTime?          @db.Timestamp
+  shop              Shops              @relation(fields: [shop_id], references: [shop_id], onDelete: Cascade)
+  ai_tasks          AiTasks[]
+  generated_layouts GeneratedLayouts[]
+}
+
+model AiTasks {
+  task_id        Int         @id @default(autoincrement())
+  prompt_id      Int
+  task_status    String      @db.VarChar // pending, processing, completed, failed
+  queue_position Int?
+  priority       Int         @default(0)
+  retry_count    Int         @default(0)
+  completed_at   DateTime?   @db.Timestamp
+  prompt         UserPrompts @relation(fields: [prompt_id], references: [prompt_id], onDelete: Cascade)
+}
+
+model Components {
+  component_id         Int                  @id @default(autoincrement())
+  name                 String               @db.VarChar
+  type                 String               @db.VarChar // header, footer, banner, product_grid, custom_product_hero
+  created_by           String?              @db.VarChar
+  last_modified        DateTime             @default(now()) @db.Timestamp
+  component_code       ComponentCode?
+  layout_component_map LayoutComponentMap[]
+}
+
+model ComponentCode {
+  component_id Int        @id
+  type         String     @db.VarChar // liquid, json
+  code_body    String     @db.Text
+  component    Components @relation(fields: [component_id], references: [component_id], onDelete: Cascade)
+}
+
+model GeneratedLayouts {
+  layout_id            Int                  @id @default(autoincrement())
+  prompt_id            Int
+  chosen_style_id      Int?
+  target_template      String               @db.VarChar // index.json, product.json
+  status               String?              @db.VarChar
+  structured_config    Json
+  created_at           DateTime             @default(now()) @db.Timestamp
+  prompt               UserPrompts          @relation(fields: [prompt_id], references: [prompt_id], onDelete: Cascade)
+  layout_component_map LayoutComponentMap[]
+}
+
+model LayoutComponentMap {
+  id                Int              @id @default(autoincrement())
+  layout_id         Int
+  component_id      Int
+  instance_name     String?          @db.VarChar
+  polaris_overrides Json?
+  layout            GeneratedLayouts @relation(fields: [layout_id], references: [layout_id], onDelete: Cascade)
+  component         Components       @relation(fields: [component_id], references: [component_id])
+}
+
+model PromptTemplate {
+  id           String   @id @default(cuid())
+  key          String   @unique @db.VarChar
+  systemPrompt String   @db.Text
+  superPrompt  String   @db.Text
+  createdAt    DateTime @default(now()) @db.Timestamp
+  updatedAt    DateTime @updatedAt @db.Timestamp
+}
